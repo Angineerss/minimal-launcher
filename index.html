@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미니멀 런처 만들기</title>
+<meta name="claude:search" content="iPhone 홈 화면을 앱 아이콘 대신 앱 이름 목록으로 바꾸는 미니멀 런처 위젯 생성기. 필수 앱을 고르고 순서와 글자 크기를 정하면 검은 휴대폰 미리보기가 바뀌고, Scriptable 앱에 붙여넣을 위젯 스크립트와 설치 안내가 나온다. 덤폰, 미니멀 폰, 디지털 디톡스 런처와 비슷한 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--ink:#f2f2f0;--mute:#9a9a9f;--panel:#18181b;--line:#2c2c31;--acc:#5aa0ff;--warn:#ffb648}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,-apple-system,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 16px;font-weight:700}
+h3{font-size:17px;margin:0 0 10px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start;margin-top:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* phone */
+.phone{position:sticky;top:16px;width:min(100%,380px);margin:0 auto;aspect-ratio:9/19.3;border-radius:52px;background:#000;border:10px solid #232326;box-shadow:0 0 0 1px #3a3a3f,0 30px 60px -20px #000;padding:14px 14px 18px;display:flex;flex-direction:column;overflow:hidden}
+@media(max-width:860px){.phone{position:static}}
+.status{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 0;font-size:14px;font-weight:600;color:#fff;height:34px}
+.island{width:30%;height:26px;background:#111;border-radius:20px}
+.stage{flex:1;position:relative;margin-top:10px}
+#wid{position:absolute;top:0;left:0;width:338px;height:354px;transform-origin:0 0;border-radius:22px;padding:16px 18px;overflow:hidden;display:flex;flex-direction:column}
+#wid .d{opacity:.7}
+#wid .row{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
+#wid .over{opacity:.25}
+.dock{margin-top:auto;height:64px;border-radius:26px;background:#141416;display:grid;place-items:center;color:#555;font-size:22px}
+.cap{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
+.cap.bad{color:var(--warn)}
+/* editor */
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#222226;padding:0 14px;cursor:pointer}
+button:hover{background:#2a2a2f}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:#000;border-color:var(--ink);font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#04122a;font-weight:600}
+button.ic{width:44px;padding:0}
+input,select{min-height:44px;font-size:16px;background:#0f0f11;border:1px solid var(--line);border-radius:12px;padding:0 12px;width:100%}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
+.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.line>.grow{flex:1 1 160px}
+ol#apps{list-style:none;margin:0;padding:0}
+#apps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:10px 0;border-top:1px solid var(--line)}
+#apps li:first-child{border-top:0}
+#apps .nm{font-weight:600}
+#apps .url{font-size:13px;color:var(--mute);min-height:36px;border-radius:10px}
+#apps .acts{display:flex;gap:4px;grid-row:span 2;align-self:start}
+#apps .acts button{width:40px;min-height:40px;padding:0}
+.tag{font-size:13px;color:var(--warn);grid-column:1/-1}
+.tag button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+/* output */
+.out{border-top:1px solid var(--line)}
+pre{background:#111114;border:1px solid var(--line);border-radius:16px;padding:16px;font-size:13px;line-height:1.5;max-height:420px;overflow:auto;margin:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.copy{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+#copied{color:var(--acc);font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#000;font-weight:700;margin-bottom:10px}
+.steps p{font-size:15px;margin:0 0 6px}
+.steps b{color:var(--ink)}
+.k{color:var(--acc)}
+@media (prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>미니멀 런처 만들기</h1>
+<p class="lead">아이콘 대신 앱 이름만 보이는 iPhone 홈 화면 위젯을 만들어요. 앱을 고르면 미리보기와 Scriptable용 스크립트가 바로 바뀌어요.</p>
+
+<div class="grid">
+<div>
+<div class="phone" aria-label="홈 화면 미리보기">
+<div class="status"><span id="sbt">9:41</span><span class="island"></span><span>●●●</span></div>
+<div class="stage" id="stage"><div id="wid"></div></div>
+<div class="dock" aria-hidden="true">≡</div>
+</div>
+<p class="cap" id="cap"></p>
+</div>
+
+<div>
+<div class="box">
+<h3>런처</h3>
+<div class="tabs" id="tabs"></div>
+<div class="line">
+<div class="grow"><label for="pname">이름 (위젯 Parameter에 넣는 값)</label><input id="pname" maxlength="20"></div>
+<button id="pdel" style="align-self:end">런처 삭제</button>
+</div>
+<p class="note">개인·업무 런처는 예시예요. 자유롭게 바꾸세요.</p>
+</div>
+
+<div class="box">
+<h3>앱 목록</h3>
+<ol id="apps"></ol>
+<div class="line" style="margin-top:14px">
+<div class="grow"><label for="cat">앱 추가</label><select id="cat"></select></div>
+<button class="pri" id="addcat" style="align-self:end">추가</button>
+</div>
+<details style="margin-top:12px">
+<summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)">목록에 없는 앱 직접 추가</summary>
+<div class="two" style="margin-top:8px">
+<div><label for="cn">표시 이름</label><input id="cn" placeholder="예: 은행"></div>
+<div><label for="cu">URL 스킴 (비우면 단축어로 열기)</label><input id="cu" placeholder="예: myapp://"></div>
+</div>
+<button id="addcus" style="margin-top:10px">직접 추가</button>
+</details>
+<p class="note">URL 스킴은 앱 업데이트로 바뀔 수 있어요. 탭해도 안 열리면 그 앱의 ‘단축어로’ 버튼을 누르세요.</p>
+</div>
+
+<div class="box">
+<h3>스타일</h3>
+<div class="two">
+<div><label for="theme">배경</label><select id="theme"><option value="dark">검정 바탕, 흰 글자</option><option value="light">흰 바탕, 검정 글자</option><option value="clear">검정 배경화면과 이어지게 (테두리 없음)</option></select></div>
+<div><label for="wt">글자 굵기</label><select id="wt"><option value="light">가늘게</option><option value="regular">보통</option><option value="medium">중간</option><option value="semibold">굵게</option></select></div>
+<div><label for="sz">글자 크기 <span id="szv"></span></label><input type="range" id="sz" min="16" max="36" step="1"></div>
+<div><label for="gap">줄 간격 <span id="gapv"></span></label><input type="range" id="gap" min="0" max="16" step="1"></div>
+</div>
+<label style="display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink);font-size:16px"><input type="checkbox" id="clock"> 날짜와 시계 표시</label>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band out">
+<div class="wrap">
+<h2>Scriptable 스크립트</h2>
+<div class="copy">
+<p style="margin:0;color:var(--mute)">모든 런처가 스크립트 하나에 들어 있어요. 앱을 바꾸면 다시 복사해 붙여넣으세요.</p>
+<span><span id="copied" aria-live="polite"></span> <button class="pri" id="copy">스크립트 복사</button></span>
+</div>
+<pre><code id="code"></code></pre>
+</div>
+</section>
+
+<section class="band out">
+<div class="wrap">
+<h2>iPhone에 설치하기</h2>
+<ol class="steps">
+<li><p><b>Scriptable 설치</b></p><p>App Store에서 무료 앱 Scriptable을 받아요.</p></li>
+<li><p><b>스크립트 붙여넣기</b></p><p>Scriptable에서 오른쪽 위 + → 위 스크립트 붙여넣기 → 제목을 <span class="k">미니멀 런처</span>로 바꿔요.</p></li>
+<li id="scstep"><p><b>단축어 만들기</b></p><p id="sclist"></p></li>
+<li><p><b>위젯 추가</b></p><p>홈 화면을 길게 눌러 편집 → 위젯 추가 → Scriptable → <b>큰 크기</b>. 위젯을 길게 눌러 ‘위젯 편집’ → Script: 미니멀 런처, Parameter: 런처 이름(비우면 첫 번째 런처).</p></li>
+<li><p><b>아이콘 숨기기</b></p><p>각 앱을 길게 눌러 ‘앱 제거 → 홈 화면에서 제거’. 앱은 앱 보관함에 남아요. Dock도 비우고, 페이지 점을 눌러 다른 페이지는 체크 해제해요.</p></li>
+<li><p><b>배경 맞추기</b></p><p>설정 → 배경화면 → 새로운 배경화면 추가 → 색상에서 검정(또는 흰색)을 골라요.</p></li>
+<li><p><b>런처 여러 개</b></p><p>페이지마다 Parameter가 다른 위젯을 두고, 설정 → 집중 모드 → 모드 선택 → 홈 화면에서 그 페이지만 보이게 해요.</p></li>
+<li><p><b>디톡스</b></p><p>설정 → 스크린 타임 → 앱 시간 제한, 다운타임으로 차단까지 걸어요. 웹앱이 대신할 수 없는 부분이에요.</p></li>
+</ol>
+<p class="note" style="margin-top:18px">이름을 탭하면 Scriptable이 잠깐 열렸다가 그 앱으로 넘어가요. iOS 위젯 구조상 생기는 동작이에요.</p>
+</div>
+</section>
+
+<script>
+{
+const CAT=[
+['iOS 기본',[['전화','mobilephone://'],['메시지','sms:'],['카메라',''],['사진','photos-redirect://'],['Safari','x-web-search://'],['메모','mobilenotes://'],['캘린더','calshow://'],['지도','maps://'],['메일','message://'],['음악','music://'],['미리 알림','x-apple-reminderkit://'],['시계',''],['날씨',''],['설정','App-prefs:'],['App Store','itms-apps://']]],
+['국내 앱',[['카카오톡','kakaotalk://'],['네이버','naversearchapp://'],['네이버 지도','nmap://'],['카카오맵','kakaomap://'],['카카오 T','kakaot://'],['토스','supertoss://'],['쿠팡','coupang://'],['배달의민족','baemin://']]],
+['해외 앱',[['YouTube','youtube://'],['Instagram','instagram://'],['Gmail','googlegmail://'],['Google 지도','comgooglemaps://'],['Spotify','spotify://'],['Notion','notion://'],['Slack','slack://']]]
+];
+const find=n=>{for(const[,l]of CAT)for(const a of l)if(a[0]===n)return a};
+const scName=n=>n+' 열기';
+const scUrl=n=>'shortcuts://run-shortcut?name='+encodeURIComponent(scName(n));
+const mk=n=>{const a=find(n);return{name:n,url:a&&a[1]?a[1]:scUrl(n)}};
+const DEF={cur:0,style:{theme:'dark',wt:'regular',size:26,gap:6,clock:true},profiles:[
+{name:'개인',apps:['전화','메시지','카메라','사진','Safari','메모'].map(mk)},
+{name:'업무',apps:['메일','캘린더','Slack','Notion','메모'].map(mk)}]};
+let S;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem('minlauncher',JSON.stringify(S))}catch(e){}};
+const P=()=>S.profiles[S.cur];
+const COL={dark:['#000000','#FFFFFF'],light:['#FFFFFF','#000000'],clear:['#000000','#FFFFFF']};
+const WCSS={light:300,regular:400,medium:500,semibold:600};
+const WSF={light:'lightSystemFont',regular:'regularSystemFont',medium:'mediumSystemFont',semibold:'semiboldSystemFont'};
+
+const cap=()=>{const s=S.style,row=s.size*1.2+s.gap,top=s.clock?s.size*0.6*1.25+s.size*1.5*1.2+12:0;return Math.max(1,Math.floor((354-32-top+s.gap)/row))};
+
+function drawWidget(){
+  const s=S.style,[bg,fg]=COL[s.theme],w=$('wid'),n=cap(),now=new Date();
+  w.style.background=bg;w.style.color=fg;
+  w.style.border=s.theme==='clear'?'0':'1px solid '+(s.theme==='light'?'#ddd':'#2a2a2e');
+  const dt=now.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
+  const tm=now.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+  w.innerHTML=(s.clock?`<div class="d" style="font-size:${s.size*0.6}px;line-height:1.25;font-weight:500">${esc(dt)}</div><div style="font-size:${s.size*1.5}px;line-height:1.2;font-weight:600;margin-bottom:12px">${esc(tm)}</div>`:'')+
+   P().apps.map((a,i)=>`<div class="row${i>=n?' over':''}" style="font-size:${s.size}px;line-height:1.2;font-weight:${WCSS[s.wt]};margin-bottom:${s.gap}px">${esc(a.name)}</div>`).join('');
+  const st=$('stage');w.style.transform=`scale(${st.clientWidth/338})`;
+  const c=$('cap'),k=P().apps.length;
+  c.className='cap'+(k>n?' bad':'');
+  c.textContent=k>n?`큰 위젯에는 약 ${n}개까지 보여요. ${k-n}개는 잘려요. 글자를 줄이거나 런처를 나누세요.`:`큰 위젯 기준 · ${k}/${n}개`;
+  $('sbt').textContent=now.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit',hour12:false});
+}
+
+function script(){
+  const s=S.style,[bg,fg]=COL[s.theme];
+  const cfg={bg,fg,font:WSF[s.wt],size:s.size,gap:s.gap,clock:s.clock,profiles:S.profiles.map(p=>({name:p.name,apps:p.apps.map(a=>({name:a.name,url:a.url}))}))};
+  return `// 미니멀 런처 — Scriptable 위젯 (큰 크기)
+// 위젯 Parameter에 런처 이름을 넣으세요: ${S.profiles.map(p=>p.name).join(', ')}
+const CONFIG = ${JSON.stringify(cfg,null,2)};
+
+const param = (args.widgetParameter || "").trim();
+const profile = CONFIG.profiles.find(p => p.name === param) || CONFIG.profiles[0];
+const fg = new Color(CONFIG.fg);
+const font = size => Font[CONFIG.font](size);
+
+const w = new ListWidget();
+w.backgroundColor = new Color(CONFIG.bg);
+w.setPadding(16, 18, 16, 18);
+
+if (CONFIG.clock) {
+  const df = new DateFormatter();
+  df.locale = "ko_KR";
+  df.dateFormat = "M월 d일 EEEE";
+  const d = w.addText(df.string(new Date()));
+  d.font = Font.mediumSystemFont(CONFIG.size * 0.6);
+  d.textColor = new Color(CONFIG.fg, 0.7);
+  const t = w.addDate(new Date());
+  t.applyTimeStyle();
+  t.font = Font.semiboldSystemFont(CONFIG.size * 1.5);
+  t.textColor = fg;
+  w.addSpacer(12);
+}
+
+profile.apps.forEach((a, i) => {
+  const row = w.addStack();
+  row.layoutHorizontally();
+  row.url = a.url;
+  const t = row.addText(a.name);
+  t.font = font(CONFIG.size);
+  t.textColor = fg;
+  t.lineLimit = 1;
+  row.addSpacer();
+  if (i < profile.apps.length - 1) w.addSpacer(CONFIG.gap);
+});
+w.addSpacer();
+
+const midnight = new Date();
+midnight.setHours(24, 0, 0, 0);
+w.refreshAfterDate = midnight;
+
+if (config.runsInWidget) Script.setWidget(w);
+else await w.presentLarge();
+Script.complete();
+`;
+}
+
+function render(){
+  const p=P(),s=S.style;
+  $('tabs').innerHTML=S.profiles.map((q,i)=>`<button class="${i===S.cur?'on':''}" data-t="${i}">${esc(q.name||'이름 없음')}</button>`).join('')+'<button id="padd">+ 런처</button>';
+  $('pname').value=p.name;$('pdel').disabled=S.profiles.length<2;
+  $('apps').innerHTML=p.apps.map((a,i)=>{
+    const sc=a.url.startsWith('shortcuts://run-shortcut');
+    return `<li><input class="nm" data-i="${i}" data-f="name" value="${esc(a.name)}" aria-label="표시 이름"><span class="acts"><button data-up="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button data-dn="${i}" aria-label="아래로" ${i<p.apps.length-1?'':'disabled'}>↓</button><button data-rm="${i}" aria-label="삭제">✕</button></span><input class="url" data-i="${i}" data-f="url" value="${esc(a.url)}" aria-label="URL">${sc?`<span class="tag">단축어 필요: ‘${esc(decodeURIComponent(a.url.split('name=')[1]||''))}’</span>`:`<span class="tag" style="color:var(--mute)">안 열리면 <button data-sc="${i}">단축어로</button></span>`}</li>`}).join('')||'<li style="color:var(--mute)">아직 앱이 없어요. 아래에서 추가하세요.</li>';
+  $('theme').value=s.theme;$('wt').value=s.wt;$('sz').value=s.size;$('gap').value=s.gap;$('clock').checked=s.clock;
+  $('szv').textContent=s.size+'pt';$('gapv').textContent=s.gap+'pt';
+  $('code').textContent=script();
+  const need=[];S.profiles.forEach(q=>q.apps.forEach(a=>{if(a.url.startsWith('shortcuts://run-shortcut')){const n=decodeURIComponent(a.url.split('name=')[1]||'');if(!need.includes(n))need.push(n)}}));
+  $('sclist').innerHTML=need.length?`단축어 앱 → + → ‘앱 열기’ 동작으로 해당 앱을 고르고, 이름을 정확히 이렇게 지어요: ${need.map(n=>`<span class="k">${esc(n)}</span>`).join(', ')}`:'지금 고른 앱은 단축어가 필요 없어요.';
+  drawWidget();save();
+}
+
+$('cat').innerHTML=CAT.map(([g,l])=>`<optgroup label="${g}">${l.map(a=>`<option value="${esc(a[0])}">${esc(a[0])}${a[1]?'':' (단축어)'}</option>`).join('')}</optgroup>`).join('');
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,A=P().apps;
+  if(d.t!=null)S.cur=+d.t;
+  else if(b.id==='padd'){S.profiles.push({name:'런처 '+(S.profiles.length+1),apps:[]});S.cur=S.profiles.length-1}
+  else if(b.id==='pdel'){if(S.profiles.length<2)return;S.profiles.splice(S.cur,1);S.cur=0}
+  else if(d.up!=null){const i=+d.up;[A[i-1],A[i]]=[A[i],A[i-1]]}
+  else if(d.dn!=null){const i=+d.dn;[A[i+1],A[i]]=[A[i],A[i+1]]}
+  else if(d.rm!=null)A.splice(+d.rm,1);
+  else if(d.sc!=null)A[+d.sc].url=scUrl(A[+d.sc].name);
+  else if(b.id==='addcat')A.push(mk($('cat').value));
+  else if(b.id==='addcus'){const n=$('cn').value.trim();if(!n)return;const u=$('cu').value.trim();A.push({name:n,url:u||scUrl(n)});$('cn').value='';$('cu').value=''}
+  else if(b.id==='copy'){navigator.clipboard.writeText(script()).then(()=>$('copied').textContent='복사됨',()=>$('copied').textContent='복사가 막혔어요. 코드를 길게 눌러 직접 복사하세요.');return}
+  else return;
+  render();
+});
+document.addEventListener('change',e=>{
+  const t=e.target,s=S.style;
+  if(t.dataset.f){P().apps[+t.dataset.i][t.dataset.f]=t.value.trim()||P().apps[+t.dataset.i][t.dataset.f];render()}
+  else if(t.id==='pname'){P().name=t.value.trim()||P().name;render()}
+  else if(t.id==='theme'||t.id==='wt'){s[t.id]=t.value;render()}
+  else if(t.id==='clock'){s.clock=t.checked;render()}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='sz'||t.id==='gap'){S.style[t.id==='sz'?'size':'gap']=+t.value;render()}});
+
+const ro=new ResizeObserver(drawWidget);
+const start=d=>{
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('minlauncher'))}catch(e){}
+  S=d&&d.profiles?d:saved&&saved.profiles?saved:JSON.parse(JSON.stringify(DEF));
+  if(!S.profiles[S.cur])S.cur=0;
+  render();ro.observe($('stage'));setInterval(drawWidget,30000);
+};
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
